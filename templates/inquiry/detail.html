@@ -15,6 +15,7 @@
         <dd>{{ reservation.reservation_date }} {{ reservation.reservation_time }}</dd>
     </dl>
 
+    <p><a href="{{ url_for('inquiry.edit_select') }}">変更へ</a></p>
     <p><a href="{{ url_for('top.index') }}">Topへ</a></p>
 </body>
 </html>

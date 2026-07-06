@@ -1,11 +1,30 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session
-from services.inquiry_service import get_reservation_by_customer, get_reservation_by_id
+
+from services.inquiry_service import (
+    get_reservation_by_customer,
+    get_reservation_by_id,
+    update_reservation,
+)
+from services.reservation_service import get_cars
 
 inquiry_bp = Blueprint("inquiry", __name__, url_prefix="/inquiry")
 
 
 def _get_session_data():
     return session.setdefault("inquiry", {})
+
+
+def _get_reservation_from_session():
+    auth_data = _get_session_data()
+    reservation_id = auth_data.get("reservation_id")
+    if not reservation_id:
+        return None
+    return get_reservation_by_id(reservation_id)
+
+
+def _get_edit_data():
+    inquiry_data = _get_session_data()
+    return inquiry_data.setdefault("edit", {})
 
 
 @inquiry_bp.route("/auth", methods=["GET", "POST"])
@@ -30,6 +49,7 @@ def auth():
 
         if reservation:
             auth_data["reservation_id"] = reservation.id
+            auth_data.pop("edit", None)
             session.modified = True
             return redirect(url_for("inquiry.detail"))
         else:
@@ -39,8 +59,55 @@ def auth():
 
 @inquiry_bp.route("/detail")
 def detail():
-    auth_data = _get_session_data()
-    reservation_id = auth_data.get("reservation_id")
-    reservation = get_reservation_by_id(reservation_id)
-
+    reservation = _get_reservation_from_session()
     return render_template("inquiry/detail.html", reservation=reservation)
+
+
+@inquiry_bp.route("/edit/select", methods=["GET", "POST"])
+def edit_select():
+    reservation = _get_reservation_from_session()
+    if not reservation:
+        return redirect(url_for("inquiry.auth"))
+
+    edit_data = _get_edit_data()
+
+    if request.method == "GET":
+        if not edit_data:
+            edit_data["car_id"] = str(reservation.car_id)
+            edit_data["reservation_date"] = reservation.reservation_date.strftime("%Y-%m-%d")
+            edit_data["reservation_time"] = reservation.reservation_time
+        cars = get_cars()
+        return render_template("inquiry/select.html", cars=cars, data=edit_data)
+
+    edit_data["car_id"] = request.form.get("car_id")
+    edit_data["reservation_date"] = request.form.get("reservation_date")
+    edit_data["reservation_time"] = request.form.get("reservation_time")
+    session.modified = True
+    return redirect(url_for("inquiry.edit_confirm"))
+
+
+@inquiry_bp.route("/edit/confirm", methods=["GET", "POST"])
+def edit_confirm():
+    reservation = _get_reservation_from_session()
+    if not reservation:
+        return redirect(url_for("inquiry.auth"))
+
+    edit_data = _get_edit_data()
+    cars = get_cars()
+
+    if request.method == "GET":
+        car_id = edit_data.get("car_id")
+        car_name = None
+        for car in cars:
+            if car.id == int(car_id):
+                car_name = car.name
+        return render_template("inquiry/confirm.html", reservation=reservation, data=edit_data, car_name=car_name)
+
+    update_reservation(reservation, edit_data)
+    edit_data.clear()
+    return redirect(url_for("inquiry.edit_complete"))
+
+
+@inquiry_bp.route("/edit/complete")
+def edit_complete():
+    return render_template("inquiry/complete.html")
