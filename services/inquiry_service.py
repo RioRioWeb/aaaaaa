@@ -29,3 +29,11 @@ def update_reservation(reservation: Reservation, data: dict) -> Reservation:
     reservation.reservation_time = data["reservation_time"]
     db.session.commit()
     return reservation
+
+
+def delete_reservation(reservation: Reservation) -> None:
+    if reservation is None:
+        return
+
+    db.session.delete(reservation)
+    db.session.commit()

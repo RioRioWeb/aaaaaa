@@ -2,10 +2,16 @@
 <html lang="ja">
 <head>
     <meta charset="utf-8">
-    <title>予約変更完了</title>
+    <title>完了</title>
 </head>
 <body>
-    <h1>予約変更完了しました</h1>
+    {% if action == 'cancel' %}
+        <h1>予約キャンセル完了しました</h1>
+        <p>予約のキャンセルが完了しました。</p>
+    {% else %}
+        <h1>予約変更完了しました</h1>
+        <p>ご予約内容の変更が完了しました。</p>
+    {% endif %}
     <p><a href="{{ url_for('top.index') }}">Topへ</a></p>
 </body>
 </html>
