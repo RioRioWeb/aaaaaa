@@ -4,6 +4,7 @@ from services.inquiry_service import (
     get_reservation_by_customer,
     get_reservation_by_id,
     update_reservation,
+    delete_reservation,
 )
 from services.reservation_service import get_cars
 
@@ -110,4 +111,32 @@ def edit_confirm():
 
 @inquiry_bp.route("/edit/complete")
 def edit_complete():
-    return render_template("inquiry/complete.html")
+    return render_template("inquiry/complete.html", action="edit")
+
+
+@inquiry_bp.route("/cancel", methods=["GET", "POST"])
+def cancel():
+    reservation = _get_reservation_from_session()
+    if not reservation:
+        return redirect(url_for("inquiry.auth"))
+
+    error = None
+    if request.method == "POST":
+        confirm = request.form.get("confirm")
+        if confirm != "yes":
+            error = "キャンセルする場合は「はい」を選択してください。"
+            return render_template("inquiry/cancel.html", reservation=reservation, error=error)
+
+        delete_reservation(reservation)
+        inquiry_data = _get_session_data()
+        inquiry_data.pop("reservation_id", None)
+        inquiry_data.pop("edit", None)
+        session.modified = True
+        return redirect(url_for("inquiry.cancel_complete"))
+
+    return render_template("inquiry/cancel.html", reservation=reservation, error=error)
+
+
+@inquiry_bp.route("/cancel/complete")
+def cancel_complete():
+    return render_template("inquiry/complete.html", action="cancel")
