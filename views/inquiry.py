@@ -1,4 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session
+from datetime import datetime, date
 
 from services.inquiry_service import (
     get_reservation_by_customer,
@@ -6,7 +7,7 @@ from services.inquiry_service import (
     update_reservation,
     delete_reservation,
 )
-from services.reservation_service import get_cars
+from services.reservation_service import get_cars, has_conflicting_reservation
 
 inquiry_bp = Blueprint("inquiry", __name__, url_prefix="/inquiry")
 
@@ -79,10 +80,24 @@ def edit_select():
             edit_data["reservation_time"] = reservation.reservation_time
         cars = get_cars()
         return render_template("inquiry/select.html", cars=cars, data=edit_data)
-
+    
     edit_data["car_id"] = request.form.get("car_id")
     edit_data["reservation_date"] = request.form.get("reservation_date")
     edit_data["reservation_time"] = request.form.get("reservation_time")
+    
+    selected_date = datetime.fromisoformat(request.form.get("reservation_date")).date()
+    if selected_date < date.today():
+        cars = get_cars()
+        session.modified = True
+        return render_template("inquiry/select.html", cars=cars, data=edit_data, error="過去の日付は選択できません。")
+    
+    car_id = request.form.get("car_id")
+    reservation_time = request.form.get("reservation_time")
+    if has_conflicting_reservation(int(car_id), selected_date, reservation_time, exclude_reservation_id=reservation.id):
+        cars = get_cars()
+        session.modified = True
+        return render_template("inquiry/select.html", cars=cars, data=edit_data, error="すでに予約されています。")
+
     session.modified = True
     return redirect(url_for("inquiry.edit_confirm"))
 
