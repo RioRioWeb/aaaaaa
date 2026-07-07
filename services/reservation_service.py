@@ -8,6 +8,17 @@ def get_cars():
 	return Car.query.order_by(Car.id).all()
 
 
+def has_conflicting_reservation(car_id: int, reservation_date, reservation_time: str, exclude_reservation_id: int | None = None) -> bool:
+	query = Reservation.query.filter_by(
+		car_id=car_id,
+		reservation_date=reservation_date,
+		reservation_time=reservation_time,
+	)
+	if exclude_reservation_id is not None:
+		query = query.filter(Reservation.id != exclude_reservation_id)
+	return query.first() is not None
+
+
 def create_reservation(data: dict) -> Reservation:
 	r = Reservation(
 		car_id=int(data["car_id"]),
