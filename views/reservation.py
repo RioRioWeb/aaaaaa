@@ -22,6 +22,13 @@ def select():
 		data["car_id"] = request.form.get("car_id")
 		data["reservation_date"] = datetime.fromisoformat(request.form.get("reservation_date")).date()
 		data["reservation_time"] = request.form.get("reservation_time")
+
+		selected_date = datetime.fromisoformat(request.form.get("reservation_date")).date()
+		if selected_date < date.today():
+			cars = get_cars()
+			session.modified = True
+			return render_template("reservation/select.html", cars=cars, data=data, error="過去の日付は選択できません。")
+
 		session.modified = True
 		return redirect(url_for("reservation.customer"))
 

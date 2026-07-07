@@ -30,6 +30,10 @@
 				</select>
 			</div>
 
+			{% if error %}
+			<p style="color: red;">{{ error }}</p>
+			{% endif %}
+
 			<button type="submit">次へ</button>
 		</form>
 		<p><a href="/">Topへ</a></p>

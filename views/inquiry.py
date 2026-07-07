@@ -1,4 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session
+from datetime import datetime, date
 
 from services.inquiry_service import (
     get_reservation_by_customer,
@@ -79,10 +80,17 @@ def edit_select():
             edit_data["reservation_time"] = reservation.reservation_time
         cars = get_cars()
         return render_template("inquiry/select.html", cars=cars, data=edit_data)
-
+    
     edit_data["car_id"] = request.form.get("car_id")
     edit_data["reservation_date"] = request.form.get("reservation_date")
     edit_data["reservation_time"] = request.form.get("reservation_time")
+    
+    selected_date = datetime.fromisoformat(request.form.get("reservation_date")).date()
+    if selected_date < date.today():
+        cars = get_cars()
+        session.modified = True
+        return render_template("inquiry/select.html", cars=cars, data=edit_data, error="過去の日付は選択できません。")
+
     session.modified = True
     return redirect(url_for("inquiry.edit_confirm"))
 
